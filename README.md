@@ -312,7 +312,9 @@ failing item stops the run.
 - **Least data to the public:** `tools.listPublic` returns `_id`, `name` and
   `category`, nothing else (asserted in tests).
 - **Least data between members:** other users only ever see a first name and
-  the Trusted Lender badge. Emails are never returned to the browser.
+  the Trusted Lender badge. Emails are never returned to members' browsers;
+  raw automation failure details (which may contain an SMTP address) are shown
+  to admins only.
 - **Least data to n8n:** the webhook payload contains the event id and type,
   the recipient's first name and email, the counterparty's first name, the tool
   name and the dates. No notes, descriptions, user ids or the other party's
