@@ -1,0 +1,109 @@
+{
+  "id": "lendloopErrAlert",
+  "name": "LendLoop – Automation error alert",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Error workflow\nSet as the error workflow of the two LendLoop workflows. Any failed production run (after node-level retries) emails ops, so failures are never silent.",
+        "height": 200,
+        "width": 460
+      },
+      "id": "e1272a41-74a9-4e24-8511-3d2a723897a8",
+      "name": "Note 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -260
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "bff6b43f-7c93-44a9-ad70-e25fd2c59f55",
+      "name": "On workflow error",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Summarise the failure for ops. No payload data (names/emails) is copied\n// into the alert; the execution link is enough to investigate in n8n.\nconst e = $json;\nconst wf = (e.workflow && e.workflow.name) || 'unknown workflow';\nconst ex = e.execution || {};\nreturn [{\n  json: {\n    to: $env.LENDLOOP_OPS_EMAIL,\n    subject: '[LendLoop] n8n workflow failed: ' + wf,\n    text: [\n      'Workflow: ' + wf,\n      'Execution: ' + (ex.url || ex.id || 'n/a'),\n      'Last node: ' + (ex.lastNodeExecuted || 'n/a'),\n      'Error: ' + ((ex.error && ex.error.message) || 'n/a'),\n      'Mode: ' + (ex.mode || 'n/a'),\n    ].join('\\n'),\n  },\n}];"
+      },
+      "id": "aa691cd9-08f7-41a0-8d53-d0a08bb5d342",
+      "name": "Format alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.LENDLOOP_FROM_EMAIL }}",
+        "toEmail": "={{ $json.to }}",
+        "subject": "={{ $json.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "ae38ec4d-fa9f-4138-953a-24b06198b56f",
+      "name": "Email ops",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "smtp": {
+          "id": "lendloopSmtp0001",
+          "name": "LendLoop SMTP"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "On workflow error": {
+      "main": [
+        [
+          {
+            "node": "Format alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format alert": {
+      "main": [
+        [
+          {
+            "node": "Email ops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "all",
+    "saveManualExecutions": false
+  },
+  "pinData": {},
+  "tags": []
+}

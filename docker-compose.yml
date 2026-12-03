@@ -1,0 +1,55 @@
+# Local automation stack for LendLoop: n8n + Mailpit (SMTP catcher).
+#   cp n8n/.env.example n8n/.env   # then fill in the secrets
+#   ./n8n/setup.sh                 # starts the stack and imports workflows
+#   docker compose down            # stop everything
+services:
+  n8n:
+    image: n8nio/n8n:2.50.6
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678" # localhost only
+    env_file:
+      - ./n8n/.env # secrets live here (git-ignored), never in workflow JSON
+    environment:
+      GENERIC_TIMEZONE: UTC
+      TZ: UTC
+      WEBHOOK_URL: http://localhost:5678/
+      N8N_SECURE_COOKIE: "false" # plain http on localhost only
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_RUNNERS_ENABLED: "true"
+      # Code nodes need `crypto` for HMAC and `$env` for the shared secrets.
+      NODE_FUNCTION_ALLOW_BUILTIN: crypto
+      N8N_BLOCK_ENV_ACCESS_IN_NODE: "false"
+      # Keep execution history small; successful runs are not stored at all
+      # (see each workflow's settings) to avoid retaining personal data.
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "168"
+    extra_hosts:
+      # Lets n8n reach the Convex local backend running on the host (:3211).
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n/workflows:/workflows:ro
+    depends_on:
+      - mailpit
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025" # web UI to read the "sent" emails
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+
+volumes:
+  n8n_data:
