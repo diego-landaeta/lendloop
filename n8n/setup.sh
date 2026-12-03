@@ -9,6 +9,22 @@ if [[ ! -f n8n/.env ]]; then
   exit 1
 fi
 
+# Refuse to start with the placeholder or weak secrets from .env.example.
+for var in N8N_ENCRYPTION_KEY LENDLOOP_TO_N8N_SECRET N8N_TO_LENDLOOP_SECRET; do
+  value=$(grep -E "^${var}=" n8n/.env | tail -n1 | cut -d= -f2-)
+  if [[ -z "$value" || "$value" == replace-with-* || ${#value} -lt 32 ]]; then
+    echo "n8n/.env: $var is missing, a placeholder or shorter than 32 characters." >&2
+    echo "Generate one with: openssl rand -hex 32" >&2
+    exit 1
+  fi
+done
+lt=$(grep -E "^LENDLOOP_TO_N8N_SECRET=" n8n/.env | tail -n1 | cut -d= -f2-)
+tl=$(grep -E "^N8N_TO_LENDLOOP_SECRET=" n8n/.env | tail -n1 | cut -d= -f2-)
+if [[ "$lt" == "$tl" ]]; then
+  echo "n8n/.env: use a different secret for each direction." >&2
+  exit 1
+fi
+
 docker compose up -d
 
 echo "Waiting for n8n..."
