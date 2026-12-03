@@ -22,11 +22,14 @@ export const ensureCurrentUser = mutation({
 
     const name =
       identity.name ??
-      [identity.givenName, identity.familyName].filter(Boolean).join(" ") ??
-      "";
+      [identity.givenName, identity.familyName].filter(Boolean).join(" ");
     const email = identity.emailVerified === false ? undefined : identity.email;
+    // Automatic promotion requires an email the identity provider explicitly
+    // marks as verified; a missing claim is not enough.
     const bootstrapAdmin =
-      !!email && adminEmails().includes(email.toLowerCase());
+      identity.emailVerified === true &&
+      !!email &&
+      adminEmails().includes(email.toLowerCase());
 
     const existing = await ctx.db
       .query("users")

@@ -98,6 +98,26 @@ describe("RBAC on listings", () => {
     expect(await t.query(api.tools.listPublic, {})).toHaveLength(0);
   });
 
+  it("ADMIN_EMAILS promotes only explicitly verified emails", async () => {
+    vi.stubEnv("ADMIN_EMAILS", "boss@example.com");
+    try {
+      const t = setup();
+      const base = { name: "Boss", email: "boss@example.com", subject: "boss" };
+      const unverified = t.withIdentity({ ...base, tokenIdentifier: "test|boss-a" });
+      const verified = t.withIdentity({
+        ...base,
+        tokenIdentifier: "test|boss-b",
+        emailVerified: true,
+      });
+      await unverified.mutation(api.users.ensureCurrentUser, {});
+      await verified.mutation(api.users.ensureCurrentUser, {});
+      expect((await unverified.query(api.users.me, {}))?.role).toBe("user");
+      expect((await verified.query(api.users.me, {}))?.role).toBe("admin");
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("admin-only functions refuse regular users", async () => {
     const { alice, bob } = await world();
     await expect(alice.as.query(api.loans.all, {})).rejects.toThrow(/Admin/);
