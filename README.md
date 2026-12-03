@@ -144,21 +144,18 @@ npm run dev      # http://localhost:3000
 
 ### 2. Auth setup (Clerk ↔ Convex)
 
-- **Clerk keys.** Either paste the keys of a Clerk application into
-  `.env.local`, or run `npx clerk@latest init`, which writes temporary
-  development keys without needing a Clerk account (with `@clerk/nextjs` 7 the
-  app does not start without keys: it prints exactly this instruction).
-  `next build` / `next start` always need real keys.
-- **Convex has to trust Clerk's JWTs.** In the Clerk Dashboard enable the
-  **Convex integration** (or create a JWT template named `convex`), then set
-  `CLERK_JWT_ISSUER_DOMAIN` in Convex to the Clerk Frontend API URL. A keyless
-  app can be claimed from the link Clerk prints in the dev server, or you can
-  create a free Clerk application and paste its keys into `.env.local`.
-- Until that is done you can sign in, but the member pages show a clear
-  "the backend can't verify your session" notice instead of failing silently.
+- **Development:** with no Clerk keys in `.env.local`, Clerk's keyless mode
+  generates temporary development keys so you can try sign-in locally.
+- **Production (or any real use):** create a Clerk application, put its keys in
+  `.env.local` / your host's env, and enable the **Convex integration** in the
+  Clerk Dashboard. Then set `CLERK_JWT_ISSUER_DOMAIN` in Convex to the Clerk
+  Frontend API URL so Convex accepts Clerk's tokens.
+- If Convex cannot verify the Clerk token (integration not enabled, wrong
+  issuer domain), the member pages show a "the backend can't verify your
+  session" notice instead of failing silently.
 
 Admins: either list emails in the `ADMIN_EMAILS` Convex env var (applied on
-next sign-in) or promote a user from the CLI (internal function, not callable
+next sign-in, only when the token marks the email as verified) or promote a user from the CLI (internal function, not callable
 from browsers):
 
 ```bash
@@ -211,7 +208,7 @@ Emails land in Mailpit: <http://localhost:8025>. Stop everything with
 | --- | --- | --- |
 | `.env.local` (Next.js) | `NEXT_PUBLIC_CONVEX_URL` | Convex client URL (written by `convex dev`). |
 | | `CONVEX_DEPLOYMENT` | Deployment targeted by the `convex` CLI (written by `convex dev`). |
-| | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk keys (real app, or temporary ones from `npx clerk@latest init`). |
+| | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | Clerk keys. Optional in development (keyless mode); required in production. |
 | Convex deployment (`npx convex env set`) | `CLERK_JWT_ISSUER_DOMAIN` | Clerk Frontend API URL; Convex validates JWTs against it. |
 | | `ADMIN_EMAILS` | Comma-separated bootstrap admins (optional). |
 | | `N8N_LOAN_EVENTS_WEBHOOK_URL` | n8n webhook for loan events. |
@@ -240,9 +237,9 @@ Enforced inside Convex functions (`convex/lib/permissions.ts`,
 | Create listing | ✓ | ✓ |
 | Edit listing | own only | own only |
 | Delete listing | own only (not while lent out) | **any** |
-| Approve / decline request | own tools, pending only | own tools only |
-| Mark returned | own tools, approved only | own tools only |
-| Withdraw / cancel request | own requests, before start | own requests |
+| Approve / decline request | own tools, pending only (approve: not after start date) | own tools only |
+| Mark returned | own tools, approved and started | own tools only |
+| Withdraw / cancel request | own requests, before start | own requests, before start |
 | See every loan | – | ✓ |
 | Mark Trusted Lender | – | ✓ |
 | Retry failed webhook deliveries | – | ✓ |
@@ -382,6 +379,7 @@ src/
   app/page.tsx         public landing page (server-rendered list)
   app/(app)/…          member pages: tools, listings, requests, incoming, admin
   components/          UI primitives, loan card, header, auth gate
+  lib/format.ts        labels, date/relative-time formatting, error messages
   proxy.ts             Clerk middleware (session for server code)
 n8n/
   workflows/*.json     exported workflows
