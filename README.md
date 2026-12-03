@@ -109,7 +109,7 @@ flowchart LR
 
 ## Local setup
 
-Requirements: Node.js 20+ (developed with 24), npm, Docker (only for n8n).
+Requirements: Node.js 22.12+ (developed with 24), npm, Docker (only for n8n).
 
 ### 1. App + Convex (no Convex account needed)
 
@@ -117,9 +117,10 @@ Requirements: Node.js 20+ (developed with 24), npm, Docker (only for n8n).
 npm install
 cp .env.example .env.local
 
-# Runs a Convex backend locally without logging in, pushes the functions
-# and writes NEXT_PUBLIC_CONVEX_URL into .env.local.
-CONVEX_AGENT_MODE=anonymous npx convex dev
+# When asked, choose "Start without an account (run Convex locally)".
+# It runs a local Convex backend, pushes the functions and writes
+# CONVEX_DEPLOYMENT and NEXT_PUBLIC_CONVEX_URL into .env.local.
+npx convex dev
 ```
 
 The first `convex dev` stops and asks for `CLERK_JWT_ISSUER_DOMAIN` (see
