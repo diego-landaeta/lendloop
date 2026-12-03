@@ -2,9 +2,10 @@
 
 import { SignInButton, useAuth } from "@clerk/nextjs";
 import { useConvexAuth, useMutation } from "convex/react";
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api } from "../../convex/_generated/api";
-import { Skeleton } from "./ui";
+import { errorMessage } from "@/lib/format";
+import { Button, Skeleton } from "./ui";
 
 /**
  * Client-side gate for member pages. The real protection is server-side
@@ -16,17 +17,39 @@ export function MemberGate({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading } = useConvexAuth();
   const ensureUser = useMutation(api.users.ensureCurrentUser);
   const [ready, setReady] = useState(false);
+  const [setupError, setSetupError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setSetupError(null);
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated) return;
     let cancelled = false;
     ensureUser({})
-      .then(() => !cancelled && setReady(true))
-      .catch(() => !cancelled && setReady(true));
+      .then(() => {
+        if (!cancelled) setReady(true);
+      })
+      .catch((err: unknown) => {
+        if (!cancelled) setSetupError(errorMessage(err));
+      });
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, ensureUser]);
+  }, [isAuthenticated, ensureUser, attempt]);
+
+  if (setupError) {
+    return (
+      <div role="alert" className="mx-auto max-w-lg rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-800">
+        <p className="font-medium">We couldn&apos;t set up your account.</p>
+        <p className="mt-1">{setupError}</p>
+        <Button variant="secondary" className="mt-4" onClick={retry}>
+          Try again
+        </Button>
+      </div>
+    );
+  }
 
   if (!isLoaded || isLoading || (isAuthenticated && !ready)) return <Skeleton />;
 

@@ -21,5 +21,5 @@ export function useAction() {
     }
   }
 
-  return { pending, error, run, setError };
+  return { pending, error, run };
 }
