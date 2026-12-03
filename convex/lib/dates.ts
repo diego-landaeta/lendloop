@@ -37,6 +37,20 @@ export function rangesOverlap(
   return a.startDate <= b.endDate && b.startDate <= a.endDate;
 }
 
+/**
+ * Dates an approved loan really blocks: an overdue loan that has not been
+ * returned keeps the tool busy at least until today.
+ */
+export function occupiedRange(
+  loan: { startDate: string; endDate: string },
+  today: string,
+): { startDate: string; endDate: string } {
+  return {
+    startDate: loan.startDate,
+    endDate: loan.endDate < today ? today : loan.endDate,
+  };
+}
+
 export type DateRangeError =
   | "invalid_format"
   | "end_before_start"

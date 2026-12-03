@@ -8,7 +8,13 @@ import {
   requireAdmin,
   requireUser,
 } from "./lib/auth";
-import { rangesOverlap, todayUtc, validateLoanRange, type DateRangeError } from "./lib/dates";
+import {
+  occupiedRange,
+  rangesOverlap,
+  todayUtc,
+  validateLoanRange,
+  type DateRangeError,
+} from "./lib/dates";
 import { enqueueLoanEvent, loanActivity } from "./lib/outbox";
 import {
   canCancelLoan,
@@ -61,7 +67,8 @@ export const request = mutation({
       throw appError("FORBIDDEN", "You cannot borrow your own tool.");
     }
 
-    const rangeError = validateLoanRange(startDate, endDate, todayUtc());
+    const today = todayUtc();
+    const rangeError = validateLoanRange(startDate, endDate, today);
     if (rangeError) throw appError("INVALID_INPUT", RANGE_ERRORS[rangeError]);
 
     const cleanNote = note?.trim() || undefined;
@@ -71,7 +78,7 @@ export const request = mutation({
 
     const range = { startDate, endDate };
     const approved = await approvedLoansFor(ctx, toolId);
-    if (approved.some((l) => rangesOverlap(l, range))) {
+    if (approved.some((l) => rangesOverlap(occupiedRange(l, today), range))) {
       throw appError("CONFLICT", "The tool is already booked for some of those dates.");
     }
     const myPending = await ctx.db
@@ -111,8 +118,15 @@ export const approve = mutation({
     if (!canDecideLoan(me, loan)) {
       throw appError("FORBIDDEN", "Only the owner can decide on a pending request.");
     }
+    const today = todayUtc();
+    if (loan.startDate < today) {
+      throw appError(
+        "CONFLICT",
+        "The requested start date has already passed. Decline it so the borrower can ask again.",
+      );
+    }
     const approved = await approvedLoansFor(ctx, loan.toolId);
-    if (approved.some((l) => rangesOverlap(l, loan))) {
+    if (approved.some((l) => rangesOverlap(occupiedRange(l, today), loan))) {
       throw appError("CONFLICT", "Those dates overlap an approved loan.");
     }
 
@@ -174,8 +188,11 @@ export const markReturned = mutation({
   handler: async (ctx, { loanId }) => {
     const me = await requireUser(ctx);
     const loan = await getLoanOrThrow(ctx, loanId);
-    if (!canMarkReturned(me, loan)) {
-      throw appError("FORBIDDEN", "Only the owner can mark an active loan as returned.");
+    if (!canMarkReturned(me, loan, todayUtc())) {
+      throw appError(
+        "FORBIDDEN",
+        "Only the owner can mark a loan as returned, once it has started.",
+      );
     }
     await ctx.db.patch(loanId, { status: "returned", returnedAt: Date.now() });
     await enqueueLoanEvent(ctx, loanId, "loan.returned");

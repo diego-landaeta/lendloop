@@ -48,7 +48,10 @@ reason of a failure (SMTP error, etc.) is only shown to admins.
 
 Booking rules enforced on the server: no borrowing your own tool, dates must be
 valid, start today or later, last at most 30 days and start within 180 days;
-no overlap with an approved loan. Approving a request automatically declines
+no overlap with an approved loan (an overdue loan that has not been returned
+keeps the tool blocked until it comes back). A request cannot be approved once
+its start date has passed, and a loan can only be marked as returned once it
+has started. Approving a request automatically declines
 overlapping pending requests (and notifies those borrowers).
 
 ---

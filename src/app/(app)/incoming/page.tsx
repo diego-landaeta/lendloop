@@ -6,6 +6,7 @@ import { LoanCard, type LoanView } from "@/components/LoanCard";
 import { LoanList } from "@/components/LoanList";
 import { useAction } from "@/components/useAction";
 import { Button, EmptyState, ErrorText, PageHeader } from "@/components/ui";
+import { todayIso } from "@/lib/format";
 
 export default function IncomingPage() {
   const loans = useQuery(api.loans.incoming);
@@ -47,7 +48,7 @@ function OwnerLoan({ loan }: { loan: LoanView }) {
                 Approve
               </Button>
             </>
-          ) : loan.status === "approved" ? (
+          ) : loan.status === "approved" && loan.startDate <= todayIso() ? (
             <Button disabled={pending} onClick={() => run(() => markReturned({ loanId }))}>
               Mark as returned
             </Button>

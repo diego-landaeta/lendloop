@@ -16,10 +16,15 @@ const borrower = { _id: id("borrower"), role: "user" as const };
 const stranger = { _id: id("stranger"), role: "user" as const };
 const admin = { _id: id("admin"), role: "admin" as const };
 const tool = { ownerId: owner._id };
-const loan = (status: "pending" | "approved" | "rejected" | "cancelled" | "returned") => ({
+const TODAY = "2026-12-03";
+const loan = (
+  status: "pending" | "approved" | "rejected" | "cancelled" | "returned",
+  startDate = TODAY,
+) => ({
   ownerId: owner._id,
   borrowerId: borrower._id,
   status,
+  startDate,
 });
 
 describe("RBAC policy", () => {
@@ -47,11 +52,13 @@ describe("RBAC policy", () => {
     expect(canDecideLoan(admin, loan("pending"))).toBe(false);
   });
 
-  it("only the owner marks an approved loan as returned", () => {
-    expect(canMarkReturned(owner, loan("approved"))).toBe(true);
-    expect(canMarkReturned(owner, loan("pending"))).toBe(false);
-    expect(canMarkReturned(borrower, loan("approved"))).toBe(false);
-    expect(canMarkReturned(admin, loan("approved"))).toBe(false);
+  it("only the owner marks a started, approved loan as returned", () => {
+    expect(canMarkReturned(owner, loan("approved"), TODAY)).toBe(true);
+    expect(canMarkReturned(owner, loan("approved", "2026-11-20"), TODAY)).toBe(true);
+    expect(canMarkReturned(owner, loan("approved", "2026-12-10"), TODAY)).toBe(false);
+    expect(canMarkReturned(owner, loan("pending"), TODAY)).toBe(false);
+    expect(canMarkReturned(borrower, loan("approved"), TODAY)).toBe(false);
+    expect(canMarkReturned(admin, loan("approved"), TODAY)).toBe(false);
   });
 
   it("only the borrower cancels an open request", () => {

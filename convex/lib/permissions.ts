@@ -9,6 +9,7 @@ import type { LoanStatus } from "./validators";
 type Actor = Pick<Doc<"users">, "_id" | "role">;
 type ToolRef = Pick<Doc<"tools">, "ownerId">;
 type LoanRef = Pick<Doc<"loans">, "ownerId" | "borrowerId" | "status">;
+type DatedLoanRef = LoanRef & Pick<Doc<"loans">, "startDate">;
 
 export const isAdmin = (actor: Actor) => actor.role === "admin";
 
@@ -28,9 +29,12 @@ export const canRequestTool = (actor: Actor, tool: ToolRef) =>
 export const canDecideLoan = (actor: Actor, loan: LoanRef) =>
   loan.ownerId === actor._id && loan.status === "pending";
 
-/** Mark returned: only the owner (the person receiving the tool back). */
-export const canMarkReturned = (actor: Actor, loan: LoanRef) =>
-  loan.ownerId === actor._id && loan.status === "approved";
+/**
+ * Mark returned: only the owner (the person receiving the tool back), and only
+ * once the loan has started (`today` is a YYYY-MM-DD string).
+ */
+export const canMarkReturned = (actor: Actor, loan: DatedLoanRef, today: string) =>
+  loan.ownerId === actor._id && loan.status === "approved" && loan.startDate <= today;
 
 const CANCELLABLE: LoanStatus[] = ["pending", "approved"];
 

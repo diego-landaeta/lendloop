@@ -206,6 +206,48 @@ describe("borrowing flow and RBAC on loans", () => {
     ).rejects.toThrow(/already booked/);
   });
 
+  it("cannot mark a loan as returned before it starts", async () => {
+    const { alice, bob, toolId } = await world();
+    const loanId = await bob.as.mutation(api.loans.request, {
+      toolId,
+      startDate: addDays(today(), 3),
+      endDate: addDays(today(), 4),
+    });
+    await alice.as.mutation(api.loans.approve, { loanId });
+    await expect(alice.as.mutation(api.loans.markReturned, { loanId })).rejects.toThrow(
+      /once it has started/,
+    );
+  });
+
+  it("cannot approve a request whose start date has passed", async () => {
+    const { t, alice, bob, toolId } = await world();
+    const loanId = await t.run((ctx) =>
+      ctx.db.insert("loans", {
+        toolId,
+        toolName: "Cordless drill",
+        ownerId: alice.userId,
+        borrowerId: bob.userId,
+        startDate: addDays(today(), -1),
+        endDate: addDays(today(), 1),
+        status: "pending",
+      }),
+    );
+    await expect(alice.as.mutation(api.loans.approve, { loanId })).rejects.toThrow(
+      /already passed/,
+    );
+  });
+
+  it("an overdue, unreturned loan blocks new bookings until it comes back", async () => {
+    const { t, alice, bob, carol, toolId } = await world();
+    const overdueId = await overdueLoan(t, alice.userId, bob.userId, toolId, 2);
+    await expect(
+      carol.as.mutation(api.loans.request, { toolId, startDate: today(), endDate: today() }),
+    ).rejects.toThrow(/already booked/);
+
+    await alice.as.mutation(api.loans.markReturned, { loanId: overdueId });
+    await carol.as.mutation(api.loans.request, { toolId, startDate: today(), endDate: today() });
+  });
+
   it("participants never see each other's email", async () => {
     const { alice, bob, toolId } = await world();
     await bob.as.mutation(api.loans.request, { toolId, startDate: today(), endDate: today() });
