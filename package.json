@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p convex"
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p convex",
+    "seed": "convex run seed:demo"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.10.13",
