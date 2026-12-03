@@ -298,6 +298,30 @@ describe("idempotent automation write-back", () => {
     expect(loan.activity[0]).toMatchObject({ kind: "reminder", status: "sent" });
   });
 
+  it("shows failure details to admins only, never to the loan parties", async () => {
+    const { t, alice, bob, admin, toolId } = await world();
+    const loanId = await overdueLoan(t, alice.userId, bob.userId, toolId);
+    const detail = "550 mailbox bob@example.com unavailable at smtp.internal:25";
+    await t.mutation(internal.automation.recordEvent, {
+      loanId,
+      kind: "overdue_reminder",
+      status: "failed",
+      channel: "email",
+      idempotencyKey: reminderKey(loanId, today()),
+      detail,
+    });
+
+    const [asBorrower] = await bob.as.query(api.loans.mine, {});
+    const [asOwner] = await alice.as.query(api.loans.incoming, {});
+    for (const loan of [asBorrower, asOwner]) {
+      expect(loan.activity[0]).toMatchObject({ kind: "reminder", status: "failed" });
+      expect(loan.activity[0].detail).toBeUndefined();
+      expect(JSON.stringify(loan)).not.toContain("smtp.internal");
+    }
+    const [asAdmin] = await admin.as.query(api.loans.all, {});
+    expect(asAdmin.activity[0].detail).toBe(detail);
+  });
+
   it("rejects notification confirmations for events we never emitted", async () => {
     const { t, alice, bob, toolId } = await world();
     const loanId = await overdueLoan(t, alice.userId, bob.userId, toolId);

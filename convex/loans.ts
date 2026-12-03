@@ -216,7 +216,12 @@ async function present(
     // Admin view: full names, still no emails in the UI.
     ownerName: owner?.name,
     borrowerName: borrower?.name,
-    activity,
+    // Failure details come from SMTP / n8n errors and may contain the other
+    // party's address or infrastructure data: admins only.
+    activity:
+      perspective === "admin"
+        ? activity
+        : activity.map((item) => ({ ...item, detail: undefined })),
   };
 }
 

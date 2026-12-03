@@ -43,7 +43,8 @@ n8n (automations, self-hosted with Docker) · TypeScript · Tailwind CSS.
 | **Admin** (`/admin`) | Every loan (filter by status), members list with a **Trusted Lender** toggle, automation health (failed webhooks with a Retry button, failed n8n actions). Admins can also remove any listing from Browse. |
 
 Every loan card shows its **automation activity** (bonus), e.g.
-"Overdue reminder sent · 2 days ago" or "Approval notice failed (SMTP timeout)".
+"Overdue reminder sent · 2 days ago" or "Approval notice failed". The technical
+reason of a failure (SMTP error, etc.) is only shown to admins.
 
 Booking rules enforced on the server: no borrowing your own tool, dates must be
 valid, start today or later, last at most 30 days and start within 180 days;
