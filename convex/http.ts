@@ -81,6 +81,7 @@ http.route({
     if (result === "unknown_loan" || result === "unknown_event") {
       return json(404, { error: result });
     }
+    if (result === "key_conflict") return json(409, { error: result });
     // 200 for both "created" and "duplicate": the caller can retry blindly.
     return json(200, { result });
   }),

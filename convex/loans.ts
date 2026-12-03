@@ -279,9 +279,14 @@ export const all = query({
   args: { status: v.optional(loanStatus) },
   handler: async (ctx, { status }) => {
     await requireAdmin(ctx);
-    const loans = await ctx.db.query("loans").order("desc").take(300);
-    const filtered = status ? loans.filter((l) => l.status === status) : loans;
+    const loans = status
+      ? await ctx.db
+          .query("loans")
+          .withIndex("by_status", (q) => q.eq("status", status))
+          .order("desc")
+          .take(300)
+      : await ctx.db.query("loans").order("desc").take(300);
     const today = todayUtc();
-    return Promise.all(filtered.map((l) => present(ctx, l, "admin", today)));
+    return Promise.all(loans.map((l) => present(ctx, l, "admin", today)));
   },
 });

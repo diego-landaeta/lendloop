@@ -52,6 +52,7 @@ export default defineSchema({
     .index("by_tool_status", ["toolId", "status"])
     .index("by_borrower", ["borrowerId"])
     .index("by_owner", ["ownerId"])
+    .index("by_status", ["status"])
     .index("by_status_endDate", ["status", "endDate"]),
 
   // Transactional outbox for Convex -> n8n webhooks. A row is written in the

@@ -30,14 +30,16 @@ export const getDelivery = internalQuery({
     const row = await ctx.db.get(outboxId);
     if (!row || row.status !== "pending") return null;
     const loan = await ctx.db.get(row.loanId);
-    if (!loan) return { row, payload: null };
+    if (!loan) return { row, payload: null, skipReason: "Loan no longer exists" };
 
     const target = recipientFor(row.eventType);
     const [recipient, counterparty] = await Promise.all([
       ctx.db.get(target === "owner" ? loan.ownerId : loan.borrowerId),
       ctx.db.get(target === "owner" ? loan.borrowerId : loan.ownerId),
     ]);
-    if (!recipient?.email) return { row, payload: null };
+    if (!recipient?.email) {
+      return { row, payload: null, skipReason: "Recipient has no verified email" };
+    }
 
     return {
       row,
@@ -101,7 +103,7 @@ export const deliver = internalAction({
     if (!delivery.payload) {
       await ctx.runMutation(internal.notifications.recordAttempt, {
         outboxId,
-        outcome: { kind: "skipped", reason: "Recipient has no verified email" },
+        outcome: { kind: "skipped", reason: delivery.skipReason ?? "No payload" },
       });
       return;
     }
@@ -129,7 +131,6 @@ export const deliver = internalAction({
           method: "POST",
           headers: {
             "content-type": "application/json",
-            "x-lendloop-event-id": delivery.row.eventId,
             ...headers,
           },
           body,

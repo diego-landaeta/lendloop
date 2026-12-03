@@ -384,6 +384,23 @@ describe("idempotent automation write-back", () => {
     expect(asAdmin.activity[0].detail).toBe(detail);
   });
 
+  it("refuses to reuse an idempotency key for another loan or kind", async () => {
+    const { t, alice, bob, toolId } = await world();
+    const loanA = await overdueLoan(t, alice.userId, bob.userId, toolId);
+    const loanB = await overdueLoan(t, alice.userId, bob.userId, toolId, 5);
+    const key = reminderKey(loanA, today());
+    const event = { kind: "overdue_reminder" as const, channel: "email", idempotencyKey: key };
+    await t.mutation(internal.automation.recordEvent, { ...event, loanId: loanA, status: "failed" });
+    const res = await t.mutation(internal.automation.recordEvent, {
+      ...event,
+      loanId: loanB,
+      status: "sent",
+    });
+    expect(res.result).toBe("key_conflict");
+    const [row] = await t.run((ctx) => ctx.db.query("automationEvents").collect());
+    expect(row).toMatchObject({ loanId: loanA, status: "failed" });
+  });
+
   it("rejects notification confirmations for events we never emitted", async () => {
     const { t, alice, bob, toolId } = await world();
     const loanId = await overdueLoan(t, alice.userId, bob.userId, toolId);
@@ -514,7 +531,31 @@ describe("outbound webhook delivery (Convex -> n8n)", () => {
     expect(raw).not.toContain("ownerId");
     const [row] = await t.run((ctx) => ctx.db.query("outbox").collect());
     expect(row.status).toBe("delivered");
-    expect(headers["x-lendloop-event-id"]).toBe(row.eventId);
+    expect(payload.eventId).toBe(row.eventId);
+  });
+
+  it("skips, with the right reason, an event whose loan no longer exists", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const { t, alice, bob, toolId } = await world();
+    const loanId = await overdueLoan(t, alice.userId, bob.userId, toolId);
+    const outboxId = await t.run(async (ctx) => {
+      const id = await ctx.db.insert("outbox", {
+        eventId: "evt-orphan",
+        loanId,
+        eventType: "loan.approved",
+        status: "pending",
+        attempts: 0,
+      });
+      await ctx.db.delete(loanId);
+      return id;
+    });
+    await t.action(internal.notifications.deliver, { outboxId });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await t.run((ctx) => ctx.db.get(outboxId))).toMatchObject({
+      status: "skipped",
+      lastError: "Loan no longer exists",
+    });
   });
 
   it("retries with backoff and marks the delivery failed after the last attempt", async () => {

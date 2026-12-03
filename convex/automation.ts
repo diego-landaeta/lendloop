@@ -94,6 +94,11 @@ export const recordEvent = internalMutation({
       .unique();
 
     if (existing) {
+      // A key identifies one action on one loan; reusing it for anything
+      // else is a client bug, never silently merged.
+      if (existing.loanId !== loanId || existing.kind !== args.kind) {
+        return { result: "key_conflict" as const };
+      }
       if (existing.status === "sent") return { result: "duplicate" as const };
       await ctx.db.patch(existing._id, {
         status: args.status,

@@ -288,7 +288,7 @@ X-LendLoop-Signature: v1=<hex HMAC-SHA256(secret, `${timestamp}.${METHOD}.${path
 | Endpoint | Description |
 | --- | --- |
 | `GET /n8n/overdue-loans?asOf=YYYY-MM-DD` | Approved loans past their end date without a successful reminder today: `loanId`, `reminderKey`, borrower first name + email, owner first name, tool name, end date, days overdue. |
-| `POST /n8n/automation-events` | `{ loanId, kind, status, channel, idempotencyKey, detail?, occurredAt? }`. Validated and size-limited (16 KB). For notifications the key must be an `eventId` Convex actually emitted for that loan. |
+| `POST /n8n/automation-events` | `{ loanId, kind, status, channel, idempotencyKey, detail?, occurredAt? }`. Validated and size-limited (16 KB). For notifications the key must be an `eventId` Convex actually emitted for that loan; reusing a key for another loan or kind returns `409`. |
 
 ### Reliability and error handling
 
