@@ -1,18 +1,9 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 
-// Member pages require a Clerk session before any HTML is served. Data access
-// is still authorised independently inside every Convex function.
-const isMemberRoute = createRouteMatcher([
-  "/tools(.*)",
-  "/listings(.*)",
-  "/requests(.*)",
-  "/incoming(.*)",
-  "/admin(.*)",
-]);
-
-export default clerkMiddleware(async (auth, req) => {
-  if (isMemberRoute(req)) await auth.protect();
-});
+// Makes the Clerk session available to server code. Route protection lives in
+// the member layout (`app/(app)/layout.tsx`) and, for data, in every Convex
+// function, rather than in path matching here.
+export default clerkMiddleware();
 
 export const config = {
   matcher: [
