@@ -39,7 +39,7 @@ services:
           memory: 1g
 
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.34.1
     restart: unless-stopped
     ports:
       - "127.0.0.1:8025:8025" # web UI to read the "sent" emails

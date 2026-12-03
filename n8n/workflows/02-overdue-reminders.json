@@ -160,7 +160,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.LENDLOOP_CONVEX_SITE_URL }}/n8n/automation-events",
+        "url": "={{ String($env.LENDLOOP_CONVEX_SITE_URL || '').replace(/\\/+$/, '') }}/n8n/automation-events",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -211,7 +211,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ $env.LENDLOOP_CONVEX_SITE_URL }}/n8n/automation-events",
+        "url": "={{ String($env.LENDLOOP_CONVEX_SITE_URL || '').replace(/\\/+$/, '') }}/n8n/automation-events",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
