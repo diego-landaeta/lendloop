@@ -340,11 +340,13 @@ failing item stops the run.
 ## Testing
 
 ```bash
-npm test            # vitest (50 tests, no browser, no Docker)
+npm test            # vitest (no browser, no Docker)
 npm run typecheck   # tsc for the app and for convex/
 npm run lint
 npm run build
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs typecheck, lint and tests on Node 22.
 
 | Suite | Covers |
 | --- | --- |
@@ -415,3 +417,9 @@ tests/                 vitest suites
 - **Ops:** n8n in queue mode with Postgres, HTTPS everywhere, uptime checks on
   the webhook, Convex log streaming, and Playwright end-to-end tests in CI
   against a preview deployment.
+
+---
+
+## License
+
+MIT, see [LICENSE](LICENSE).
